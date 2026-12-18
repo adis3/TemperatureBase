@@ -203,6 +203,32 @@ static void Count(const TemperatureBase&, const State& state, void* context) {
   events.last = state.status;
 }
 
+static bool NoDataIsManagedByBase() {
+  FakeSensor sensor;
+  Events events = {0, Status::NoData};
+  CHECK(sensor.OnUpdate(Count, &events));
+  CHECK(!sensor.Report(Status::NoData));
+  CHECK(sensor.GetState().status == Status::NoData);
+  CHECK(!sensor.GetState().hasReading && events.calls == 0);
+
+  CHECK(sensor.Publish(10, 1));
+  const State reading = sensor.GetState();
+  CHECK(!sensor.Report(Status::NoData));
+  CHECK(Preserved(sensor, reading, Status::Ok) && events.calls == 1);
+
+  CHECK(sensor.Report(Status::Timeout));
+  CHECK(!sensor.Report(Status::NoData));
+  CHECK(Preserved(sensor, reading, Status::Timeout) && events.calls == 2);
+
+  CHECK(sensor.SetValidInterval(0, 20));
+  CHECK(Preserved(sensor, reading, Status::NoData) && events.calls == 2);
+  CHECK(!sensor.Report(Status::NoData));
+  CHECK(Preserved(sensor, reading, Status::NoData) && events.calls == 2);
+  CHECK(sensor.Report(Status::Disconnected));
+  CHECK(Preserved(sensor, reading, Status::Disconnected) && events.calls == 3);
+  return true;
+}
+
 static bool ConfigurationChangesAndNoops() {
   FakeSensor sensor;
   Events events = {0, Status::NoData};
@@ -338,6 +364,7 @@ int main() {
       {"atomic invalid configuration", InvalidConfigurationIsAtomic},
       {"calibrated intervals", CalibratedIntervals},
       {"nonfinite readings and overflow", NonfiniteReadingsAndOverflow},
+      {"NoData managed by base", NoDataIsManagedByBase},
       {"configuration changes and noops", ConfigurationChangesAndNoops},
       {"error notifications and recovery", ErrorNotificationsAndRecovery},
       {"reentrant setters", ReentrantSettersAreRejected},

@@ -38,8 +38,9 @@ class TemperatureBase {
     // True after any accepted reading, including historical data on error.
     bool hasReading;
 
-    // Status of the latest acquisition attempt. Configuration changes
-    // set NoData until a fresh reading is accepted or an error reported.
+    // NoData at construction and after an effective configuration change,
+    // until a reading is accepted or an error reported. Otherwise, the
+    // status of the latest acquisition attempt.
     Status status;
   };
 
@@ -116,7 +117,8 @@ class TemperatureBase {
   // recognition of device error values belong in the derived class.
   bool PublishTemperature(float temperature_c, uint32_t sampled_at_ms);
 
-  // Preserves the last good reading.
+  // Preserves the last good reading. Ok and NoData are rejected without
+  // changing state or notifying; NoData is managed by the base class.
   // Repeated identical errors are suppressed.
   bool ReportError(Status error);
 

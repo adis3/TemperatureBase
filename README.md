@@ -142,8 +142,11 @@ accepted temperature, timestamp, and `hasReading`; rejected values are not store
 `ReportError(error)` preserves the accepted sample and changes the status.
 It returns `true` for a newly reported or already active error, but identical
 repeated errors do not log or notify again. It returns `false` for `Ok`,
-`NoData`, or recursive reporting during notification. Use the declared error
-statuses. A new accepted reading restores `Ok` and always notifies, even if its
+`NoData`, or recursive reporting during notification, leaving the state unchanged.
+The base class alone sets `NoData`: at construction and after an effective
+calibration or valid-interval change. The base does not reset state when a
+driver's `Begin()` is called. Use the declared error statuses. A new accepted
+reading restores `Ok` and always notifies, even if its
 temperature equals the previous value.
 
 ## Freshness and historical readings
